@@ -48,10 +48,11 @@ export default function App() {
   const [fromCurrency, setFromCurrency] = useState('USD');
   const [toCurrency, setToCurrency] = useState('EUR');
   const [convertedAmount, setConvertedAmount] = useState(null);
+  const [isConverting, setIsConverting] = useState(false);
 
-  // Fetch Currency Data
+  // 1. Fetch 160+ Global Currencies on Mount
   useEffect(() => {
-    fetch('https://api.frankfurter.app/latest')
+    fetch('https://open.er-api.com/v6/latest/USD')
       .then((res) => res.json())
       .then((data) => {
         setRates(data.rates);
@@ -59,34 +60,34 @@ export default function App() {
       .catch((err) => console.error("Error fetching rates:", err));
   }, []);
 
-  // Conversion Logic
-  useEffect(() => {
-    if (rates[toCurrency]) {
-      if (fromCurrency === 'EUR') {
-        setConvertedAmount((amount * rates[toCurrency]).toFixed(2));
-      } else {
-        // Frankfurter API uses EUR as base. Convert via EUR if 'from' isn't EUR.
-        fetch(`https://api.frankfurter.app/latest?amount=${amount}&from=${fromCurrency}&to=${toCurrency}`)
-          .then(res => res.json())
-          .then(data => setConvertedAmount(data.rates[toCurrency]))
-          .catch(err => console.error(err));
-      }
-    }
-  }, [amount, fromCurrency, toCurrency, rates]);
+  // 2. Dedicated Convert Function
+  const handleConvert = () => {
+    if (!rates[fromCurrency] || !rates[toCurrency]) return;
+    
+    setIsConverting(true);
+
+    // Simulate a tiny delay for the UI to feel responsive/calculating
+    setTimeout(() => {
+      // Cross-conversion logic: (Amount / FromRate) * ToRate
+      const baseAmount = amount / rates[fromCurrency];
+      const finalResult = (baseAmount * rates[toCurrency]).toFixed(2);
+      
+      setConvertedAmount(finalResult);
+      setIsConverting(false);
+    }, 400); 
+  };
 
   return (
     <div className="app-container">
-      {/* 3D Canvas Background */}
       <div className="canvas-container">
         <Canvas camera={{ position: [0, 0, 10], fov: 50 }}>
           <Scene3D />
         </Canvas>
       </div>
 
-      {/* Glassmorphism UI Overlay */}
       <div className="ui-layer">
         <div className="converter-card">
-          <h1>3D Currency Converter</h1>
+          <h1>Global 3D Converter</h1>
           
           <div className="input-group">
             <input 
@@ -95,12 +96,13 @@ export default function App() {
               onChange={(e) => setAmount(e.target.value)} 
               min="0"
             />
+            {/* Dynamically render all available currencies */}
             <select value={fromCurrency} onChange={(e) => setFromCurrency(e.target.value)}>
-              <option value="EUR">EUR</option>
-              <option value="USD">USD</option>
-              <option value="GBP">GBP</option>
-              <option value="JPY">JPY</option>
-              <option value="INR">INR</option>
+              {Object.keys(rates).map((currencyCode) => (
+                <option key={currencyCode} value={currencyCode}>
+                  {currencyCode}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -109,15 +111,22 @@ export default function App() {
           </div>
 
           <div className="input-group">
-            <div className="result-box">{convertedAmount || '...'}</div>
+            <div className="result-box">
+              {isConverting ? 'Converting...' : (convertedAmount !== null ? convertedAmount : '...')}
+            </div>
             <select value={toCurrency} onChange={(e) => setToCurrency(e.target.value)}>
-              <option value="EUR">EUR</option>
-              <option value="USD">USD</option>
-              <option value="GBP">GBP</option>
-              <option value="JPY">JPY</option>
-              <option value="INR">INR</option>
+              {Object.keys(rates).map((currencyCode) => (
+                <option key={currencyCode} value={currencyCode}>
+                  {currencyCode}
+                </option>
+              ))}
             </select>
           </div>
+
+          {/* 3. The New Convert Button */}
+          <button className="convert-btn" onClick={handleConvert} disabled={isConverting || Object.keys(rates).length === 0}>
+            {isConverting ? 'Calculating...' : 'Convert Currency'}
+          </button>
         </div>
       </div>
     </div>
