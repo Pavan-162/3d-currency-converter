@@ -10,5 +10,5 @@ export default defineConfig({
       },
     }),
   ],
-  base: '/3d-currency-converter/',
+  base: '/',
 })
